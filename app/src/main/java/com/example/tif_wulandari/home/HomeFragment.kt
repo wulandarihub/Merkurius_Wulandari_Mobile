@@ -6,9 +6,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.tif_wulandari.AuthActivity
+import com.example.tif_wulandari.data.api.CatFactApiClient
+import com.example.tif_wulandari.data.api.PhotoApiClient
 import com.example.tif_wulandari.databinding.FragmentHomeBinding
 import com.example.tif_wulandari.home.Pertemuan_11.EleventhActivity
 import com.example.tif_wulandari.home.Pertemuan_2.SecondActivity
@@ -17,6 +23,8 @@ import com.example.tif_wulandari.home.Pertemuan_3.ThirdActivity
 import com.example.tif_wulandari.home.Pertemuan_6.SharedPreferenceActivity
 import com.example.tif_wulandari.home.Pertemuan_7.SevenActivity
 import com.example.tif_wulandari.home.pertemuan_10.TenthActivity
+import com.example.tif_wulandari.home.photo.PhotoAdapter
+import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment() {
 
@@ -71,6 +79,13 @@ class HomeFragment : Fragment() {
             startActivity(Intent(requireActivity(), EleventhActivity::class.java))
         }
 
+        binding.btnRefresh.setOnClickListener {
+            loadCatFact()
+        }
+
+        loadPhoto()
+        loadCatFact()
+
         // Tombol Logout sesuai Poin 3 Modul SharedPreferences
         binding.btnLogout.setOnClickListener {
             AlertDialog.Builder(requireActivity())
@@ -91,6 +106,39 @@ class HomeFragment : Fragment() {
                     dialog.dismiss()
                 }
                 .show()
+        }
+    }
+
+    private fun loadCatFact() {
+        lifecycleScope.launch {
+            try {
+                val response = CatFactApiClient.apiService.getCatFact()
+                binding.tvCatFact.text = "\"${response.fact}\""
+            } catch (e: Exception) {
+                binding.tvCatFact.text = "Gagal mengambil fakta kucing."
+            }
+        }
+    }
+
+    private fun loadPhoto() {
+        lifecycleScope.launch {
+            try {
+                val photos = PhotoApiClient.apiService.getPhotos()
+                val adapter = PhotoAdapter(photos)
+                binding.rvGallery.adapter = adapter
+
+                /** List Tampil Vertical*/
+//                binding.rvGallery.layoutManager = LinearLayoutManager(requireContext())
+
+                /** List Tampil Horizontal */
+                //binding.rvGallery.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+
+                /** List Tampil Grid */
+                binding.rvGallery.layoutManager = GridLayoutManager(requireContext(), 2)
+
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "Gagal memuat gambar", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
